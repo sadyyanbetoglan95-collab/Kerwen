@@ -114,8 +114,10 @@ const max=()=>100+s.lv[2]*50,mult=()=>camels[s.use][3],tap=()=>(1+s.lv[0])*mult(
 const price=i=>Math.floor(shop[i][1]*1.7**s.lv[i]);
 const say=t=>{$("msg").textContent=t;setTimeout(()=>$("msg").textContent="",2500)};
 const add=n=>{s.c+=n;s.total+=n};
-const quests=[["100 gezek bas","tap",100,200],["1 zat satyn al","buy",1,150],["Böküşde 5 bal al","jump",5,300]];
-function newDay(){if(s.day!==today()){s.day=today();s.q={tap:0,buy:0,jump:0};s.got=[]}}
+const pool=[["100 gezek bas","tap",100,200],["300 gezek bas","tap",300,450],["1 zat satyn al","buy",1,150],["3 zat satyn al","buy",3,400],["Böküşde 5 bal al","jump",5,300],["Böküşde 10 bal al","jump",10,600],["Böküşde 3 teňňe tut","coin",3,250],["Böküşde 8 teňňe tut","coin",8,550]];
+const dayNo=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+const quests=()=>{const d=dayNo();return [pool[d%2],pool[2+(d>>1)%2],pool[4+d%4]]};
+function newDay(){if(s.day!==today()){s.day=today();s.q={tap:0,buy:0,jump:0,coin:0};s.got=[];s.bonus=0}}
 function row(box,text,off,fn){const b=document.createElement("button");b.className="row";b.textContent=text;b.disabled=off;b.onclick=()=>{fn();draw(true)};box.appendChild(b)}
 function lists(){
  const a=$("shop"),b=$("tasks");a.textContent=b.textContent="";
@@ -124,15 +126,15 @@ function lists(){
  const done=s.gift===today(),yest=new Date(Date.now()-864e5).toDateString();
  const n=s.gift===yest?Math.min(s.streak+1,7):1;
  row(b,done?"Şu günki sowgat alyndy":`🎁 ${n}-nji gün sowgady: ${n*100} teňňe`,done,()=>{s.streak=n;s.gift=today();add(n*100)});
- quests.forEach((x,i)=>{const p=Math.min(s.q[x[1]],x[2]),got=s.got.includes(i);row(b,`${x[0]}: ${p}/${x[2]} `+(got?"✔":`(+${x[3]})`),got||p<x[2],()=>{s.got.push(i);add(x[3])})});
+ quests().forEach((x,i)=>{const p=Math.min(s.q[x[1]]||0,x[2]),got=s.got.includes(i);row(b,`${x[0]}: ${p}/${x[2]} `+(got?"✔":`(+${x[3]})`),got||p<x[2],()=>{s.got.push(i);add(x[3])})});
+ row(b,s.bonus?"Şu günki baýrak alyndy ✔":"🏆 Üç tabşyrygy hem tamamla: +500",!!s.bonus||s.got.length<3,()=>{s.bonus=1;add(500)});
  if(ad)row(b,"📺 Mahabat gör: energiýa dolar, +200 teňňe",adBusy,()=>{
   adBusy=true;
   ad.show().then(()=>{s.e=max();add(200);say("Sowgat: +200 teňňe")}).catch(()=>say("Mahabat görkezilmedi")).finally(()=>{adBusy=false;draw(true)});
  });
- row(b,"👥 Dost çagyr (günde bir gezek +250)",false,()=>{
+ row(b,"👥 Dost çagyr (dostuňa +500 sowgat)",false,()=>{
   const url="https://t.me/share/url?url="+encodeURIComponent(`https://t.me/${BOT}?startapp=dost`)+"&text="+encodeURIComponent("Ýüpek ýolunda meniň kerwenime goşul!");
   tg?.openTelegramLink?tg.openTelegramLink(url):window.open(url);
-  if(s.share!==today()){s.share=today();add(250)}
  });
 }
 function draw(full){
@@ -150,8 +152,16 @@ function draw(full){
  $("en").style.width=s.e/max()*100+"%";
  $("et").textContent=`Energiýa: ${Math.floor(s.e)} / ${max()}`;
  if(full)lists();
- try{localStorage.setItem("kerwen2",JSON.stringify(s))}catch(e){}
+ save();
 }
+const cloud=tg?.isVersionAtLeast?.("6.9")?tg.CloudStorage:null;
+let cloudReady=false,cloudAt=0;
+function save(now){
+ const v=JSON.stringify(s);
+ try{localStorage.setItem("kerwen2",v)}catch(e){}
+ if(cloudReady&&(now||Date.now()-cloudAt>5000)){cloudAt=Date.now();cloud.setItem("kerwen2",v)}
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save(true)});
 $("camel").onpointerdown=ev=>{
  if(s.e<1)return say("Düýe ýadady, biraz garaş");
  s.e--;add(tap());beep(520);
@@ -185,12 +195,17 @@ document.querySelectorAll("nav button").forEach((b,i,all)=>b.onclick=()=>{
  document.querySelectorAll("section").forEach((e,j)=>e.classList.toggle("on",i===j));
  draw(true);paint();
 });
-if(tg?.initDataUnsafe?.start_param==="dost"&&!s.ref){s.ref=1;add(500);say("Dost sowgady: +500")}
 setInterval(()=>{
  const dt=Math.max(0,(Date.now()-s.t)/1000);s.t=Date.now();
  add(s.lv[1]*mult()*Math.min(dt,7200));s.e=Math.min(max(),s.e+dt*2);draw();
 },500);
 tg?.ready();tg?.expand();draw(true);paint();
+function gift(){if(tg?.initDataUnsafe?.start_param==="dost"&&!s.ref){s.ref=1;add(500);say("Dost sowgady: +500");draw(true)}}
+if(cloud)cloud.getItem("kerwen2",(err,v)=>{
+ if(err)return gift();
+ try{const d=JSON.parse(v);if(d&&d.total>s.total){s={...s,...d};level=0;shown=-1}}catch(e){}
+ cloudReady=true;gift();draw(true);paint();
+});else gift();
 
 // Ýol wakalary: [tekst, [[saýlaw, netije funksiýasy]]]
 const gain=n=>{add(n);return `+${n} teňňe`},lose=n=>{n=Math.min(n,Math.floor(s.c));s.c-=n;return `−${n} teňňe`};
@@ -248,7 +263,7 @@ loop=()=>{
  const sp=4+Math.min(g.n,24)*.25;
  g.v-=.6;g.y=Math.max(0,g.y+g.v);g.o-=sp;g.m-=sp;
  if(g.o<-40){g.o=360+Math.random()*140;g.n++;g.k=["🌵","🪨","🦂"][Math.floor(Math.random()*3)];beep(700,.05)}
- if(g.m<90&&g.m>0&&g.y>40){g.got++;add(30);beep(990,.12);g.m=500+Math.random()*300}
+ if(g.m<90&&g.m>0&&g.y>40){g.got++;s.q.coin=(s.q.coin||0)+1;add(30);beep(990,.12);g.m=500+Math.random()*300}
  else if(g.m<-40)g.m=500+Math.random()*300;
  if(g.o<70&&g.o>20&&g.y<30){
   const rec=g.n>(s.best||0);if(rec)s.best=g.n;
