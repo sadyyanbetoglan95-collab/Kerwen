@@ -41,6 +41,29 @@ canvas{width:100%;background:#fbe3a8;border:3px solid #9b2d20;border-radius:10px
 #snd{position:absolute;right:10px;top:10px;background:none;border:0;font-size:22px}
 @media(prefers-reduced-motion:reduce){*{animation-duration:0s!important}}
 </style>
+<style>
+body{background:linear-gradient(#f7e3b5,#e9b768) fixed}
+header{background:linear-gradient(160deg,#0f3f52,#1d7a7d);border-radius:0 0 26px 26px;border-bottom:3px solid #ffcf4d;box-shadow:0 6px 16px #0003}
+#coins{color:#ffd45e;text-shadow:0 3px #0005}#coins:before{content:"🪙 ";font-size:28px}
+.sky{border-color:#ffcf4d;box-shadow:0 10px 24px #6b3a1a55}
+.night{position:absolute;inset:0;background:radial-gradient(1.5px 1.5px at 20% 15%,#fff 99%,#0000),radial-gradient(1.5px 1.5px at 55% 8%,#fff 99%,#0000),radial-gradient(2px 2px at 40% 28%,#fff 99%,#0000),radial-gradient(1.5px 1.5px at 85% 35%,#fff 99%,#0000),#14204d;opacity:0;animation:night 60s infinite;pointer-events:none}
+@keyframes night{0%,45%,100%{opacity:0}65%,80%{opacity:.55}}
+.dune{position:absolute;left:0;right:0;bottom:0;height:70px;background:var(--i) 0 0/400px 70px repeat-x;animation:slide var(--t) linear infinite;pointer-events:none}
+@keyframes slide{to{background-position:-400px 0}}
+#camel{z-index:2;filter:drop-shadow(0 6px 4px #0003);transition:transform .1s}
+.friend{position:absolute;bottom:38px;width:32%;z-index:1;animation:bob 1.4s ease-in-out infinite}
+.dust{position:absolute;z-index:3;width:14px;height:14px;border-radius:50%;background:#f6d79a;pointer-events:none;animation:dust .6s ease-out forwards}
+@keyframes dust{to{transform:translate(var(--x),-30px) scale(2.4);opacity:0}}
+.fly{color:#fff;text-shadow:0 2px 0 #9b2d20,0 0 8px #ffcf4d;z-index:6}
+.bar{height:14px}.bar i{background:linear-gradient(90deg,#c2451f,#ffcf4d);border-radius:8px;transition:width .4s}
+.row{background:linear-gradient(#fffaf0,#ffe9bc);border-color:#c98f12;border-radius:14px;box-shadow:0 4px 0 #b9782a;transition:transform .1s}
+.row:active:not(:disabled){transform:translateY(4px);box-shadow:none}
+section.on{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(10px)}}
+nav{background:#6f2117;border-top:3px solid #ffcf4d}nav button.on{background:#1d7a7d;font-weight:bold}
+#up div,#ev>div{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(.6);opacity:0}}
+.conf{position:fixed;top:-12px;width:9px;height:14px;z-index:7;pointer-events:none;animation:fall 1.8s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+</style>
 </head>
 <body>
 <header style="position:relative"><button id="snd" aria-label="Ses">🔊</button><div id="city"></div><div id="coins">0</div><div id="info"></div></header>
@@ -186,6 +209,59 @@ function event(){
  ev.style.display="grid";beep(220,.3);
 }
 setInterval(()=>{if(!document.hidden)event()},45000);
+</script>
+<script>
+(()=>{
+const sky=document.querySelector(".sky"),cam=$("camel");
+const el=(c,p=sky)=>{const d=document.createElement("div");d.className=c;p.appendChild(d);return d};
+sky.insertBefore(el("night"),cam);
+[["#dfa64f",24,"18s"],["#c27f34",44,"7s"]].forEach(([c,h,t])=>{
+ const d=el("dune");sky.insertBefore(d,cam);
+ d.style.setProperty("--t",t);
+ d.style.setProperty("--i",`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='400' height='70'><path d='M0 ${h}Q100 ${h-30} 200 ${h}T400 ${h}V70H0z' fill='${c}'/></svg>`)}")`);
+});
+let key="";
+setInterval(()=>{
+ const n=Math.min(level-1,2),k=n+"-"+s.use;if(k===key)return;key=k;
+ sky.querySelectorAll(".friend").forEach(f=>f.remove());
+ for(let i=0;i<n;i++){const f=el("friend");f.innerHTML=svg(s.use).replace('width="210" height="180"','width="100%"');f.style.left=i?"66%":"-2%";f.style.animationDelay=-i*.6-.3+"s";sky.insertBefore(f,cam)}
+},500);
+cam.addEventListener("pointerdown",()=>{
+ const r=sky.getBoundingClientRect();
+ for(let i=0;i<6;i++){const d=el("dust");d.style.left=20+Math.random()*60+"%";d.style.top=r.height-40+"px";d.style.setProperty("--x",Math.random()*80-40+"px");setTimeout(()=>d.remove(),600)}
+});
+new MutationObserver(()=>{if($("up").style.display!=="grid")return;for(let i=0;i<50;i++){const c=el("conf",document.body);c.style.left=Math.random()*100+"%";c.style.background=["#ffcf4d","#9b2d20","#1d7a7d","#fff"][i%4];c.style.animationDelay=Math.random()*.6+"s";setTimeout(()=>c.remove(),2600)}}).observe($("up"),{attributes:true});
+paint=()=>{
+ const t=g?performance.now()/12:0,y=g?g.y:0,sk=x.createLinearGradient(0,0,0,170);
+ sk.addColorStop(0,"#5fb3c4");sk.addColorStop(1,"#fbe3a8");x.fillStyle=sk;x.fillRect(0,0,360,200);
+ x.fillStyle="#ffcf4d";x.beginPath();x.arc(310,40,22,0,7);x.fill();
+ x.fillStyle="#e3ad58";for(let i=0;i<4;i++){x.beginPath();x.ellipse(i*180-(t/3)%180,175,120,45,0,0,7);x.fill()}
+ x.fillStyle="#c27f34";x.fillRect(0,170,360,30);x.fillStyle="#9a5f22";for(let i=0;i<8;i++)x.fillRect(i*60-t%60,184,22,4);
+ x.drawImage(imgs[s.use],20,105-y+(g&&!y?Math.sin(t/8)*2:0),80,69);
+ x.font="40px serif";x.fillStyle="#000";
+ if(g){x.fillText(g.k||"🌵",g.o,168);x.fillText("🪙",g.m||600,70);x.font="bold 20px Georgia";x.fillText("Bal: "+g.n+"   🪙 "+(g.got||0)+"   Rekord: "+(s.best||0),10,26)}
+ else{x.font="bold 20px Georgia";x.fillText("Başlamak üçin bas",90,60)}
+};
+loop=()=>{
+ if(!g)return;
+ if(g.m===undefined){g.m=600;g.got=0;g.k="🌵"}
+ const sp=4+Math.min(g.n,24)*.25;
+ g.v-=.6;g.y=Math.max(0,g.y+g.v);g.o-=sp;g.m-=sp;
+ if(g.o<-40){g.o=360+Math.random()*140;g.n++;g.k=["🌵","🪨","🦂"][Math.floor(Math.random()*3)];beep(700,.05)}
+ if(g.m<90&&g.m>0&&g.y>40){g.got++;add(30);beep(990,.12);g.m=500+Math.random()*300}
+ else if(g.m<-40)g.m=500+Math.random()*300;
+ if(g.o<70&&g.o>20&&g.y<30){
+  const rec=g.n>(s.best||0);if(rec)s.best=g.n;
+  add(g.n*20);s.q.jump=Math.max(s.q.jump,g.n);
+  say((rec&&g.n?"Täze rekord! ":"")+`${g.n} bal: +${g.n*20+g.got*30} teňňe`);
+  beep(150,.35);tg?.HapticFeedback?.notificationOccurred("error");
+  const c=$("cv");c.animate([{transform:"translateX(-8px)"},{transform:"translateX(8px)"},{transform:"none"}],250);
+  g=null;draw(true);paint();return;
+ }
+ paint();requestAnimationFrame(loop);
+};
+paint();
+})();
 </script>
 </body>
 </html>
