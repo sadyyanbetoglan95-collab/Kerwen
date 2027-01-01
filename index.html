@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Düýe kerweni: Ýüpek ýoly</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Georgia,serif;background:#f3d9a4;color:#3a1f14;user-select:none;touch-action:manipulation;padding-bottom:80px}
@@ -62,7 +63,10 @@ canvas{width:100%;background:#fbe3a8;border:3px solid #9b2d20;border-radius:10px
 <nav><button class="on">Kerwen</button><button>Bazar</button><button>Tabşyryk</button><button>Böküş</button></nav>
 <script>
 const $=id=>document.getElementById(id),tg=window.Telegram?.WebApp;
-const BOT="BOT_ADY"; // BotFather-den alan bot adyňy şu ýere ýaz
+const BOT="duyekerweni_bot";
+const BLOCK_ID=""; // AdsGram-dan alan Reward blockId-ni şu ýere ýaz
+const ad=BLOCK_ID?window.Adsgram?.init({blockId:BLOCK_ID}):null;
+let adBusy=false;
 const cities=[["Nusaý",0],["Merw",500],["Amul",2000],["Buhara",6000],["Samarkant",15000],["Kaşgar",40000],["Sian",100000]];
 const camels=[["🐪","Ak maýa",0,1],["🐫","Goş örküçli düýe",3000,2],["🦄","Rowaýaty düýe",30000,5]];
 const shop=[["Güýçli basyş: +1",50],["Kerwen: sekuntda +1",100],["Suw haltasy: energiýa +50",150]];
@@ -98,6 +102,10 @@ function lists(){
  const n=s.gift===yest?Math.min(s.streak+1,7):1;
  row(b,done?"Şu günki sowgat alyndy":`🎁 ${n}-nji gün sowgady: ${n*100} teňňe`,done,()=>{s.streak=n;s.gift=today();add(n*100)});
  quests.forEach((x,i)=>{const p=Math.min(s.q[x[1]],x[2]),got=s.got.includes(i);row(b,`${x[0]}: ${p}/${x[2]} `+(got?"✔":`(+${x[3]})`),got||p<x[2],()=>{s.got.push(i);add(x[3])})});
+ if(ad)row(b,"📺 Mahabat gör: energiýa dolar, +200 teňňe",adBusy,()=>{
+  adBusy=true;
+  ad.show().then(()=>{s.e=max();add(200);say("Sowgat: +200 teňňe")}).catch(()=>say("Mahabat görkezilmedi")).finally(()=>{adBusy=false;draw(true)});
+ });
  row(b,"👥 Dost çagyr (günde bir gezek +250)",false,()=>{
   const url="https://t.me/share/url?url="+encodeURIComponent(`https://t.me/${BOT}?startapp=dost`)+"&text="+encodeURIComponent("Ýüpek ýolunda meniň kerwenime goşul!");
   tg?.openTelegramLink?tg.openTelegramLink(url):window.open(url);
